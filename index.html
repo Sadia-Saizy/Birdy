@@ -48,12 +48,14 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
 #title .flock{display:flex;gap:.8cqw;margin-top:1cqw}
 #title .flock img{width:6.5cqw;height:6.5cqw}
 #title small{font-size:1.8cqw;color:var(--cream);opacity:.85}
+#tipBtn{font-size:1.9cqw;padding:.3cqw 1.8cqw;margin-top:.4cqw}
 </style>
 <div class="ov" id="title">
 <h1>BIRDY</h1>
 <div class="stage"><img class="hero" id="hero" alt="BIRDY bird"><button id="play" aria-label="Play"><svg viewBox="0 0 10 10"><path d="M1 0.5L9.5 5L1 9.5z" fill="#7d8188" stroke="#1f2a22" stroke-width=".6" stroke-linejoin="round"/></svg></button></div>
 <div class="flock" id="flock"></div>
 <small>Press the triangle to play</small>
+<button class="big" id="tipBtn">Tip jar</button>
 </div>
 
 <style>
@@ -103,6 +105,20 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
 <h2 id="comicH"></h2>
 <div class="panel"><div class="bub" id="comicSay"></div><div class="cast" id="comicCast"></div><div class="cap" id="comicCap"></div></div>
 <button class="big" id="comicNext">Next</button>
+</div>
+
+<style>
+#tips{background:#f3e7cf}
+#tips h2{color:var(--ink);text-shadow:none}
+.gate{display:flex;gap:1.4cqw;flex-wrap:wrap;justify-content:center}
+.gate button{font-size:2.8cqw;padding:.4cqw 2.4cqw;min-width:9cqw}
+#tipOpts{display:flex;flex-direction:column;gap:1cqw;align-items:center}
+.tipopt{display:flex;justify-content:space-between;gap:3cqw;width:48cqw;font-size:2.4cqw;padding:.6cqw 2cqw;box-shadow:.3cqw .3cqw 0 #c9b48b}
+</style>
+<div class="ov" id="tips">
+<h2>Buy the birds a worm!</h2>
+<div class="panel" id="tipPanel"></div>
+<button class="big" id="tipClose">Back</button>
 </div>
 
 <style>
@@ -241,6 +257,35 @@ function result(win){
 }
 $('#hMap').onclick=map;
 $('#hRe').onclick=()=>start(lvl,[...startTeam]);
+
+/* ---------- tip jar ---------- */
+const hasStore=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.tip);
+const tipPost=m=>{try{window.webkit.messageHandlers.tip.postMessage(m)}catch(e){}};
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tipList=null;
+const tipText=h=>{$('#tipPanel').innerHTML=h};
+function tips(){
+ mode='menu';show('tips');
+ if(!hasStore){tipText('<div class="cap">BIRDY is free with no ads. The tip jar is in the BIRDY app on the App Store.</div>');$('#tipPanel').onclick=null;return}
+ const qs=[[3,4],[4,6],[6,7],[7,8],[5,9],[8,6],[9,3],[7,4]],q=qs[Math.floor(Math.random()*qs.length)],ans=q[0]*q[1];
+ const opts=[ans,ans+q[0],ans-q[1],ans+2].sort((a,b)=>a-b);
+ tipText(`<div class="bub">Grown-ups only!</div><div class="cap">To open the tip jar, what is ${q[0]} × ${q[1]}?</div><div class="gate">${opts.map(o=>`<button data-a="${o}">${o}</button>`).join('')}</div>`);
+ $('#tipPanel').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;if(+b.dataset.a===ans)tipMenu();else{tipText('<div class="cap">Oops! Please ask a grown-up to help.</div>');$('#tipPanel').onclick=null;setTimeout(()=>{if($('#tips').classList.contains('on'))tips()},1600)}};
+}
+function tipMenu(){
+ tipText('<div class="cap">BIRDY is free with no ads. If your family enjoys it, you can leave a tip to say thanks. Tips are optional and don’t unlock anything.</div><div id="tipOpts" class="cap">Loading…</div>');
+ $('#tipPanel').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;tipText('<div class="cap">Opening the App Store…</div>');$('#tipPanel').onclick=null;tipPost({action:'buy',id:b.dataset.id})};
+ if(tipList)renderTips();else tipPost({action:'load'});
+}
+function renderTips(){const el=$('#tipOpts');if(!el)return;el.innerHTML=tipList.length?tipList.map(p=>`<button class="tipopt" data-id="${esc(p.id)}"><span>${esc(p.name)}</span><b>${esc(p.price)}</b></button>`).join(''):'The tip jar isn’t available right now. Please try again later.'}
+window.tipProducts=list=>{tipList=Array.isArray(list)?list:[];renderTips()};
+window.tipResult=r=>{const st=r&&r.status;$('#tipPanel').onclick=null;
+ if(st==='thanks'){buzz('medium');tipText(`<div class="bub">Thank you!</div><div class="cast">${['woody','bob','sac','tom'].map(spr).join('')}</div><div class="cap">The birds are munching happily. Thanks for supporting BIRDY!</div>`)}
+ else if(st==='pending')tipText('<div class="cap">Waiting for approval. The birds will say thanks when it goes through.</div>');
+ else if(st==='cancelled')tipMenu();
+ else tipText('<div class="cap">Something went wrong with the tip. Please try again later.</div>')};
+$('#tipBtn').onclick=tips;
+$('#tipClose').onclick=()=>title();
 
 /* ---------- game ---------- */
 const M=window.Matter;
